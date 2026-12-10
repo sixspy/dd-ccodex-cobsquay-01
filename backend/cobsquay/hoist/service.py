@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
 from cobsquay import db
 from cobsquay.berth.service import BerthService
 from cobsquay.hoist.pipeline import build_stuffed_frame, parse_payload_input, verify_roundtrip
+from cobsquay.qy01.verdict import classify_frame
 from cobsquay.stuffing.cobs import cobs_decode
 from cobsquay.stuffing.slip import slip_decode
 
@@ -53,6 +55,7 @@ class HoistService:
 
     def sandbox_decode(self, *, frame_hex: str, feed_id: int | None = None) -> dict[str, Any]:
         rt = verify_roundtrip(frame_hex)
+        verdict = classify_frame(frame_hex)
         slip_err = None
         cobs_err = None
         try:
@@ -71,17 +74,23 @@ class HoistService:
                 (
                     feed_id,
                     frame_hex.replace(" ", ""),
-                    1 if rt.get("ok") else 0,
-                    slip_err,
-                    cobs_err,
-                    "sandbox_probe",
+                    1 if verdict.sealed else 0,
+                    verdict.slip_error or slip_err,
+                    verdict.cobs_error or cobs_err,
+                    f"sandbox_probe:{verdict.reason_code}",
                 ),
             )
         return {
-            "decode_ok": bool(rt.get("ok")),
+            "decode_ok": bool(verdict.sealed),
+            "sealed": bool(verdict.sealed),
+            "seal_state": "sealed" if verdict.sealed else "unsealed",
+            "end_state": verdict.end_state,
+            "reason_code": verdict.reason_code,
+            "reason_text": verdict.reason_text,
+            "fingerprint": verdict.fingerprint,
             "roundtrip": rt,
-            "slip_error": slip_err,
-            "cobs_error": cobs_err,
+            "slip_error": verdict.slip_error or slip_err,
+            "cobs_error": verdict.cobs_error or cobs_err,
         }
 
     def commit_formal(
@@ -103,37 +112,92 @@ class HoistService:
             ).fetchone()
             if not ver:
                 return {"ok": False, "error": "version_unregistered"}
-            rt = verify_roundtrip(feed["stuffed_hex"])
-            if not rt.get("ok"):
-                conn.execute(
+            # 正式册前的最后一道同源闸门：END 收束 + SLIP + COBS 全过才允许升册。
+            verdict = classify_frame(feed["stuffed_hex"])
+            if not verdict.sealed:
+                cur = conn.execute(
                     """
-                    INSERT INTO refuse_frames (source, frame_hex, reason_code, reason_text)
-                    VALUES (?, ?, ?, ?)
+                    INSERT INTO refuse_frames
+                    (source, frame_hex, reason_code, reason_text, kind, review_state,
+                     fingerprint, sample_id, feed_id)
+                    VALUES (?, ?, ?, ?, 'rejection', 'auto_rejected', ?, NULL, ?)
                     """,
                     (
-                        f"feed:{feed_id}",
-                        feed["stuffed_hex"],
-                        "decode_fail",
-                        str(rt.get("error")),
+                        f"formal_gate:feed:{feed_id}",
+                        verdict.frame_hex,
+                        verdict.reason_code,
+                        verdict.reason_text,
+                        verdict.fingerprint,
+                        feed_id,
                     ),
                 )
-                return {"ok": False, "error": "frame_decode_fail", "refused": True}
+                refuse_id = int(cur.lastrowid)
+                conn.execute(
+                    """
+                    INSERT INTO frame_verdicts
+                    (fingerprint, task_id, berth_id, hoist_label, feed_id, frame_hex,
+                     end_state, sealed, reason_code, reason_text, disposition, policy_mode,
+                     review_state, refuse_id, first_seen_at, last_seen_at, seen_count)
+                    VALUES (?, 'cobsquay-01', ?, ?, ?, ?, ?, 0, ?, ?, 'reject', 'A',
+                            'formal_gate_blocked', ?, datetime('now'), datetime('now'), 1)
+                    ON CONFLICT(fingerprint) DO UPDATE SET
+                      review_state='formal_gate_blocked', refuse_id=excluded.refuse_id,
+                      last_seen_at=datetime('now'), seen_count=frame_verdicts.seen_count + 1
+                    """,
+                    (
+                        verdict.fingerprint,
+                        feed["berth_id"],
+                        feed["hoist_label"],
+                        feed_id,
+                        verdict.frame_hex,
+                        verdict.end_state,
+                        verdict.reason_code,
+                        verdict.reason_text,
+                        refuse_id,
+                    ),
+                )
+                BerthService(conn).audit(
+                    "formal_gate_block",
+                    f"feed={feed_id} reason={verdict.reason_code} refuse={refuse_id}",
+                    actor,
+                )
+                return {
+                    "ok": False,
+                    "error": "frame_end_gate_blocked",
+                    "reason_code": verdict.reason_code,
+                    "refused": True,
+                    "refuse_id": refuse_id,
+                    "message": verdict.reason_text,
+                }
             seq = BerthService(conn).next_sequence(feed["berth_id"])
-            conn.execute(
-                """
-                INSERT INTO formal_hoist_entries
-                (feed_id, berth_id, hoist_label, sequence_no, payload_hex, frame_version_id)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    feed_id,
-                    feed["berth_id"],
-                    feed["hoist_label"],
-                    seq,
-                    feed["raw_hex"],
-                    frame_version_id,
-                ),
-            )
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO formal_hoist_entries
+                    (feed_id, berth_id, hoist_label, sequence_no, payload_hex, frame_version_id)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        feed_id,
+                        feed["berth_id"],
+                        feed["hoist_label"],
+                        seq,
+                        feed["raw_hex"],
+                        frame_version_id,
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                # 同一投喂帧重复升册 / 序号争用：不得产生第二条正式吊次。
+                existing = conn.execute(
+                    "SELECT id, sequence_no FROM formal_hoist_entries WHERE feed_id = ?",
+                    (feed_id,),
+                ).fetchone()
+                return {
+                    "ok": False,
+                    "error": "already_committed",
+                    "existing_id": existing["id"] if existing else None,
+                    "sequence_no": existing["sequence_no"] if existing else None,
+                }
             BerthService(conn).audit(
                 "formal_commit",
                 f"feed={feed_id} seq={seq} ver={ver['label']}",

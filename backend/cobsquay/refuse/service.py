@@ -13,7 +13,8 @@ class RefuseService:
         with db.transaction() as conn:
             rows = conn.execute(
                 """
-                SELECT id, source, frame_hex, reason_code, reason_text, created_at
+                SELECT id, source, frame_hex, reason_code, reason_text, created_at,
+                       kind, review_state, fingerprint, sample_id, feed_id
                 FROM refuse_frames ORDER BY id DESC LIMIT ?
                 """,
                 (limit,),
@@ -22,6 +23,7 @@ class RefuseService:
         for r in rows:
             item = dict(r)
             item["display_status"] = self._display_status(item["reason_code"])
+            item["review_label"] = self._review_label(item.get("review_state"), item.get("kind"))
             out.append(item)
         return out
 
@@ -29,20 +31,33 @@ class RefuseService:
         mapping = {
             "decode_fail": "拒收",
             "missing_end": "缺END",
+            "missing_leading_end": "缺起始END",
+            "missing_trailing_end": "缺结束END",
             "esc_truncated": "ESC半截",
+            "esc_bad_follow": "ESC非法",
+            "empty_frame": "空帧",
             "tail_garbage": "尾垃圾",
+            "bad_hex": "十六进制非法",
         }
         return mapping.get(code, "拒收")
 
+    @staticmethod
+    def _review_label(review_state: str | None, kind: str | None) -> str:
+        labels = {
+            "auto_rejected": "即时拒收",
+            "pending_review": "廊内草稿·待核对",
+            "reviewed_rejected": "核对维持拒收",
+            "promote_blocked": "升册被硬阻",
+        }
+        if review_state in labels:
+            return labels[review_state]
+        return "草稿" if kind == "draft" else "拒收"
+
     def ingest_probe(self, frame_hex: str, source: str = "manual") -> dict[str, Any]:
-        try:
-            frame = bytes.fromhex(frame_hex.replace(" ", ""))
-        except ValueError:
-            return self._store(source, frame_hex, "bad_hex", "十六进制非法")
-        _, slip_err = slip_decode(frame, require_boundaries=True)
-        if slip_err:
-            return self._store(source, frame_hex.replace(" ", ""), slip_err, f"SLIP 检失败: {slip_err}")
-        return {"ok": True, "accepted": False, "reason": None}
+        """旧入口保留：委托统一裁决闸门，保证所有入口同一口径。"""
+        from cobsquay.qy01.gate import QyGateService
+
+        return QyGateService().ingest_frame(frame_hex=frame_hex, source=f"refuse:{source}")
 
     def _store(self, source: str, frame_hex: str, code: str, text: str) -> dict[str, Any]:
         with db.transaction() as conn:

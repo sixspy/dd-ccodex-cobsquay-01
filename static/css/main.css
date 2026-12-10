@@ -435,3 +435,267 @@ tbody tr:nth-child(even) {
   padding-left: 1.1rem;
   line-height: 1.55;
 }
+
+/* ===== cobsquay-01 主链路界面 ===== */
+.qy-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.qy-panel h2 {
+  margin-bottom: 0.35rem;
+}
+
+.qy-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.policy-bar {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: end;
+  max-width: 560px;
+}
+
+.policy-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+
+.seg-btn {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.5rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #04101a;
+}
+
+.qy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.qy-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .qy-grid {
+    grid-template-columns: 1fr;
+  }
+  .policy-bar {
+    justify-items: start;
+  }
+}
+
+.inline-label {
+  min-width: 9rem;
+}
+
+.sample-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.chip {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--accent);
+}
+
+.qy-verdict {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+}
+
+.qy-verdict h3 {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+}
+
+.seal-lamp {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin-bottom: 0.8rem;
+  border: 1px solid transparent;
+}
+
+.lamp-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+.seal-lamp.lamp-red {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.seal-lamp.lamp-red .lamp-dot {
+  background: var(--bad);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+  animation: lamp-pulse 1.4s ease-in-out infinite;
+}
+
+.seal-lamp.lamp-green {
+  background: rgba(74, 222, 128, 0.12);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+.seal-lamp.lamp-green .lamp-dot {
+  background: var(--ok);
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.9);
+}
+
+@keyframes lamp-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.kv-table th {
+  width: 6.5rem;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kv-table td {
+  padding: 0.4rem 0.45rem;
+}
+
+.qy-consistency {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.consistency-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.badge-ok {
+  background: rgba(74, 222, 128, 0.16);
+  color: var(--ok);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+
+.badge-bad {
+  background: rgba(248, 113, 113, 0.16);
+  color: var(--bad);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+}
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.check-list li {
+  padding-left: 1.5rem;
+  position: relative;
+  line-height: 1.5;
+}
+
+.check-list li::before {
+  position: absolute;
+  left: 0;
+  font-weight: 800;
+}
+
+.check-list .check-ok { color: #bbf7d0; }
+.check-list .check-ok::before { content: "✓"; color: var(--ok); }
+.check-list .check-bad { color: #fecaca; }
+.check-list .check-bad::before { content: "✗"; color: var(--bad); }
+
+.code-count {
+  display: inline-block;
+  margin-right: 0.5rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+.review-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+button.mini {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.76rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.pill.draft {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--warn);
+}
+
+code {
+  background: #0a101c;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+}

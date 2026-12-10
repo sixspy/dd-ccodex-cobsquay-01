@@ -12,6 +12,7 @@ router = APIRouter(prefix="/api/cuts", tags=["cuts"])
 class CutProbeBody(BaseModel):
     note: str | None = None
     frame_hex: str | None = None
+    sample_id: str | None = None
 
 
 @router.get("/")

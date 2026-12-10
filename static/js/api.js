@@ -85,6 +85,33 @@
     refuseProbe(body) {
       return request("/api/refuse/probe", { method: "POST", body: body });
     },
+    refuseReview(id, decision, note) {
+      return request("/api/refuse/" + id + "/review", {
+        method: "POST",
+        body: { decision: decision, note: note || null },
+      });
+    },
+    qyPolicy() {
+      return request("/api/qy01/policy");
+    },
+    qySetPolicy(policy) {
+      return request("/api/qy01/policy", { method: "PUT", body: { policy: policy } });
+    },
+    qySamples() {
+      return request("/api/qy01/samples");
+    },
+    qySample(id) {
+      return request("/api/qy01/samples/" + encodeURIComponent(id));
+    },
+    qyIngest(body) {
+      return request("/api/qy01/ingest", { method: "POST", body: body });
+    },
+    qyIngestSample(id) {
+      return request("/api/qy01/samples/" + encodeURIComponent(id) + "/ingest", { method: "POST" });
+    },
+    qyState(sampleId) {
+      return request("/api/qy01/state?sample_id=" + encodeURIComponent(sampleId || "QY-END-MISS-01"));
+    },
     lineBoard(berthId) {
       const q = berthId ? "?berth_id=" + berthId : "";
       return request("/api/lineperf/board" + q);

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+reports/*.json
+reports/*.log
+tests/_test_cobsquay.sqlite*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+node_modules/

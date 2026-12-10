@@ -1,0 +1,54 @@
+{
+  "task_id": "cobsquay-01",
+  "main_link": "END缺失禁出正式吊次",
+  "default_policy": "A",
+  "policy_budget_ms": 200,
+  "samples": [
+    {
+      "sample_id": "QY-END-MISS-01",
+      "kind": "end_missing",
+      "berth_id": 1,
+      "berth_code": "B-A1",
+      "berth_name": "甲一泊位",
+      "hoist_label": "HOIST-ALPHA",
+      "payload_text": "QY-END-MISS-01|HOIST-ALPHA|甲一泊位|END未收束",
+      "payload_hex": "51592d454e442d4d4953532d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e69caae694b6e69d9f",
+      "frame_hex": "c03551592d454e442d4d4953532d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e69caae694b6e69d9f00",
+      "closed_frame_hex": "c03551592d454e442d4d4953532d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e69caae694b6e69d9f00c0",
+      "missing": "trailing_end",
+      "note": "甲一泊位 HOIST-ALPHA 吊具遥测，SLIP 闭合 END(0xC0) 缺失：全帧仅余起始 END，尾部收束字节被截断（吊索回摆中吐到投喂口）。",
+      "expected": {
+        "end_complete": false,
+        "end_state": "missing_trailing_end",
+        "slip_error": "missing_trailing_end",
+        "sealed": false,
+        "reason_code": "missing_end",
+        "formal_added": 0,
+        "refuse_readable": true
+      }
+    },
+    {
+      "sample_id": "QY-END-OK-01",
+      "kind": "closed_ok",
+      "berth_id": 1,
+      "berth_code": "B-A1",
+      "berth_name": "甲一泊位",
+      "hoist_label": "HOIST-ALPHA",
+      "payload_text": "QY-END-OK-01|HOIST-ALPHA|甲一泊位|END收束完整",
+      "payload_hex": "51592d454e442d4f4b2d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e694b6e69d9fe5ae8ce695b4",
+      "frame_hex": "c03651592d454e442d4f4b2d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e694b6e69d9fe5ae8ce695b400c0",
+      "closed_frame_hex": "c03651592d454e442d4f4b2d30317c484f4953542d414c5048417ce794b2e4b880e6b38ae4bd8d7c454e44e694b6e69d9fe5ae8ce695b400c0",
+      "missing": null,
+      "note": "同泊位同吊具的正常对照帧：首尾 END 齐备，SLIP+COBS 往返可解。",
+      "expected": {
+        "end_complete": true,
+        "end_state": "complete",
+        "slip_error": null,
+        "sealed": true,
+        "reason_code": "ok",
+        "formal_added": 0,
+        "refuse_readable": false
+      }
+    }
+  ]
+}

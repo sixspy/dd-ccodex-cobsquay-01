@@ -39,6 +39,22 @@ pytest -q
 python scripts/count_loc.py
 ```
 
+## cobsquay-01 专项（END 缺失禁出正式吊次）
+
+任务卡 `cobsquay-01`（样本 `QY-END-MISS-01` · 甲一泊位 · HOIST-ALPHA）已落地：
+统一帧裁决器 + 三读口同源状态 + 甲/乙双口径（本班选定甲路径）+ 争用幂等 + WAL 连接池性能加固。
+完整验收记录、压测脚本与实测数据见 **[QY01.md](./QY01.md)**。
+
+```bash
+PYTHONPATH=backend .venv/bin/python -m pytest tests/test_qy_cobsquay01.py -q   # 14 项专项
+bash scripts/run_qy01_server.sh                                                  # 起 14811
+.venv/bin/python scripts/qy01_stress.py                                         # 压测+多目标验收
+node scripts/qy01_render_smoke.cjs http://127.0.0.1:14811 /tmp/jsdom-smoke/node_modules/jsdom
+```
+
+页面：登录（quay01/quay01）、吊次遥测投喂、填充帧沙箱、正式吊次册、拒帧廊。
+
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |

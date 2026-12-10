@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 REASONS: dict[str, dict[str, str]] = {
+    "ok": {"label": "帧检通过", "severity": "info"},
     "decode_fail": {"label": "解码失败", "severity": "high"},
+    "missing_end": {"label": "缺END收束", "severity": "high"},
     "missing_leading_end": {"label": "缺起始END", "severity": "high"},
     "missing_trailing_end": {"label": "缺结束END", "severity": "high"},
+    "missing_both_ends": {"label": "首尾均无END", "severity": "high"},
     "esc_truncated": {"label": "ESC半截", "severity": "medium"},
     "esc_bad_follow": {"label": "ESC后继非法", "severity": "medium"},
     "cobs_code_oob": {"label": "COBS越界", "severity": "high"},
+    "cobs_truncated": {"label": "COBS截断", "severity": "high"},
+    "cobs_empty": {"label": "COBS空记录", "severity": "medium"},
     "tail_garbage": {"label": "帧尾垃圾", "severity": "medium"},
     "empty_frame": {"label": "空帧", "severity": "low"},
     "bad_hex": {"label": "十六进制非法", "severity": "low"},
